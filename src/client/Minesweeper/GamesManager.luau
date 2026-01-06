@@ -5,9 +5,11 @@ local BindLivesUI = require(ReplicatedStorage.Modules.Minesweeper.ExtraUI.BindLi
 local Board = require(ReplicatedStorage.Shared.Utils.CustomClasses.Board)
 local BoardUIBuilder = require(ReplicatedStorage.Modules.Minesweeper.BoardUIBuilder)
 local ChangeLevelUI = require(ReplicatedStorage.Modules.Minesweeper.ExtraUI.ChangeLevelUI)
+local Clock = require(ReplicatedStorage.Shared.Utils.CustomClasses.Clock)
 local Combo = require(ReplicatedStorage.Shared.Utils.CustomClasses.Combo)
 local FallbackSettings = require(ReplicatedStorage.Shared.Config.FallbackSettings)
 local GameInterface = require(ReplicatedStorage.Modules.Minesweeper.GameInterface)
+local HookClockUI = require(ReplicatedStorage.Modules.Minesweeper.Clock.HookClockUI)
 local Janitor = require(ReplicatedStorage.Packages.Janitor)
 
 local GamesManager = {}
@@ -28,6 +30,7 @@ function GamesManager.Start(UI, boardSettings, comboSettings)
 	local comboFrame = UI:FindFirstChild("Combo")
 	local livesFrame = UI:FindFirstChild("Lives")
 	local levelFrame = UI:FindFirstChild("Level")
+	local recordsFrame = UI:FindFirstChild("Records")
 	if not gameFrame then
 		warn(`Failed to start game - Not every necessary frame was found`)
 		return
@@ -51,13 +54,22 @@ function GamesManager.Start(UI, boardSettings, comboSettings)
 
 	GameInterface.Signals.HookBoardSignals:Fire(board, UIMap)
 
-	BindLivesUI(livesFrame, board)
-	ChangeLevelUI(levelFrame, board)
+	if livesFrame then BindLivesUI(livesFrame, board) end
+	if levelFrame then ChangeLevelUI(levelFrame, board) end
 
 	local combo = Combo.new(comboSettings)
 	janitor:Add(combo, "Destroy")
 
+	if board.gameType == "Blitz" then
+		local clock = Clock.new()
+		janitor:Add(clock, "Destroy")
+
+		board:attachClock(clock)
+		HookClockUI(clock, recordsFrame)
+	end
+
 	BindComboVisuals(combo, comboFrame, janitor)
+
 	board:attachCombo(combo)
 
 	GameInterface.currentJanitor = janitor

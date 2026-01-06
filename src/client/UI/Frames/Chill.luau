@@ -8,10 +8,22 @@ local ButtonLinkAnimationsWrapper = require(ReplicatedStorage.Modules.UI.Utils.B
 local ButtonLinking = require(ReplicatedStorage.Modules.UI.Utils.ButtonLinking)
 local ChillConfig = require(ReplicatedStorage.Shared.Config.ChillConfig)
 local FramesRegistry = require(ReplicatedStorage.Modules.UI.FramesRegistry)
+local Net = require(ReplicatedStorage.Packages.Net)
 local SetButtonDefaultAttributes = require(ReplicatedStorage.Modules.UI.Utils.SetButtonDefaultAttributes)
 local StartNextChillGame = require(ReplicatedStorage.Shared.Utils.StartNextChillGame)
 local TabManager = require(ReplicatedStorage.Modules.UI.Utils.TabManager)
 local UIInterface = require(ReplicatedStorage.Modules.UI.UIInterface)
+
+local GetChillLevelRF = Net:RemoteFunction("GetChillLevel")
+
+local chillLevel = 1
+
+local function setLevelText(bottomFrame)
+	local level = GetChillLevelRF:InvokeServer()
+
+	bottomFrame.Level.Text = `LV. {level}`
+	chillLevel = level
+end
 
 return FramesRegistry.RegisterFrame("Chill", function(frame)
 	local TopFrame = frame.Top
@@ -24,6 +36,10 @@ return FramesRegistry.RegisterFrame("Chill", function(frame)
 	SetButtonDefaultAttributes(BackButton)
 	SetButtonDefaultAttributes(StartButton)
 
+	task.spawn(function()
+		setLevelText(BottomFrame)
+	end)
+
 	ButtonLinking.LinkFunctions(StartButton, {
 		MouseButton1Down = function()
 			ButtonClickDown(StartButton)
@@ -32,7 +48,7 @@ return FramesRegistry.RegisterFrame("Chill", function(frame)
 			ButtonClickUp(StartButton)
 
 			TabManager.CloseTab(frame)
-			StartNextChillGame(ChillConfig.calculateMinePercent(1))
+			StartNextChillGame(ChillConfig.calculateMinePercent(chillLevel))
 		end,
 		MouseEnter = function()
 			ButtonHoverEnterSize(StartButton)

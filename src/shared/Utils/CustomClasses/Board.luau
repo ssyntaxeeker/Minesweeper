@@ -27,6 +27,8 @@ function Board.new(boardSettings)
 
 	self.CellOpened = Signal.new()
 	self.LifeLost = Signal.new()
+
+	self.GameStarted = Signal.new()
 	self.GameLost = Signal.new()
 	self.GameWon = Signal.new()
 
@@ -40,6 +42,10 @@ end
 
 function Board:attachCombo(combo)
 	self.ComboData = combo
+end
+
+function Board:attachClock(clock)
+	self.ClockData = clock
 end
 
 function Board:initialize(safeX, safeY)
@@ -61,6 +67,8 @@ function Board:initialize(safeX, safeY)
 	self.remainingSafeCells = count
 
 	self.initialized = true
+
+	self.GameStarted:Fire()
 end
 
 function Board:openCell(x, y)
@@ -86,12 +94,26 @@ function Board:openCell(x, y)
 	self:floodFill(cell)
 end
 
+function Board:solveCell(x, y)
+	if not self.initialized then self:initialize(x, y) end
+
+	local cell = self:getCell(x, y)
+	if not cell or cell.state ~= CellStates.Closed then return end
+
+	if cell:isMine() then
+		cell.state = CellStates.Flagged
+		self.CellOpened:Fire(cell)
+		return
+	end
+
+	self:floodFill(cell)
+end
+
 function Board:toggleFlag(x, y)
 	local cell = self:getCell(x, y)
 	if not cell then return end
 
 	if cell.state == CellStates.Closed then
-		print(cell:isMine())
 		cell.state = CellStates.Flagged
 	elseif cell.state == CellStates.Flagged then
 		cell.state = CellStates.Closed
@@ -136,6 +158,7 @@ function Board:Destroy()
 
 	self.grid = nil
 	self.ComboData = nil
+	self.ClockData = nil
 end
 
 return Board

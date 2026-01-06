@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Closed = require(ReplicatedStorage.Modules.Minesweeper.Visuals.Closed)
 
@@ -37,7 +38,11 @@ return function(board, rootFrame, janitor)
 			Closed(cell, button)
 
 			janitor:Add(button.MouseButton1Down:Connect(function()
-				board:openCell(x, y)
+				if UserInputService:IsKeyDown(Enum.KeyCode.B) then
+					board:solveCell(x, y)
+				else
+					board:openCell(x, y)
+				end
 			end))
 
 			janitor:Add(button.MouseButton2Down:Connect(function()
